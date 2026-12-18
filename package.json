@@ -1,0 +1,15 @@
+{
+  "name": "bench-log",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hardware bench history for Jira, exposed to agents over MCP",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@forge/api": "^4.0.0",
+    "@forge/resolver": "^1.6.0",
+    "@forge/ui": "^1.11.0"
+  }
+}

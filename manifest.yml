@@ -1,0 +1,168 @@
+modules:
+  jira:issuePanel:
+    - key: bench-log-panel
+      title: Bench log
+      icon: https://raw.githubusercontent.com/prithvishetty/bench-log/main/icon.png
+      function: panel
+      resource: main
+
+  rovo:mcp:
+    - key: bench-log-mcp
+      name: "Bench log"
+      tools:
+        - list-bench-runs
+        - record-bench-run
+        - find-regressions
+        - attach-run-to-issue
+
+  action:
+    - key: list-bench-runs
+      name: List bench runs
+      function: listRuns
+      actionVerb: GET
+      description: |
+        List hardware bench runs for a board, a firmware version or a test name.
+        Returns serial, firmware, test, verdict, temperature and when the run finished.
+      inputs:
+        board:
+          title: Board
+          type: string
+          required: false
+          description: "Board or board revision, for example dvt-2"
+        firmware:
+          title: Firmware
+          type: string
+          required: false
+          description: "Firmware build, for example 0.9.14-rc3"
+        test:
+          title: Test
+          type: string
+          required: false
+          description: "Test name, for example thermal-cycling"
+        limit:
+          title: Limit
+          type: number
+          required: false
+          description: "How many runs to return, newest first. Default 20."
+
+    - key: record-bench-run
+      name: Record a bench run
+      function: recordRun
+      actionVerb: CREATE
+      description: |
+        Record one bench run: what was tested, on which board and firmware, and whether it passed.
+      inputs:
+        board:
+          title: Board
+          type: string
+          required: true
+          description: "Board or board revision"
+        serial:
+          title: Serial
+          type: string
+          required: true
+          description: "Serial number of the unit on the bench"
+        firmware:
+          title: Firmware
+          type: string
+          required: true
+          description: "Firmware build under test"
+        test:
+          title: Test
+          type: string
+          required: true
+          description: "Test name"
+        verdict:
+          title: Verdict
+          type: string
+          required: true
+          description: "pass or fail"
+        note:
+          title: Note
+          type: string
+          required: false
+          description: "What the operator saw"
+
+    - key: find-regressions
+      name: Find regressions
+      function: findRegressions
+      actionVerb: GET
+      description: |
+        Compare two firmware builds on the same board and return the tests that
+        went from pass to fail between them, with the first failing serial.
+      inputs:
+        board:
+          title: Board
+          type: string
+          required: true
+          description: "Board or board revision"
+        from:
+          title: From firmware
+          type: string
+          required: true
+          description: "The older firmware build"
+        to:
+          title: To firmware
+          type: string
+          required: true
+          description: "The newer firmware build"
+
+    - key: attach-run-to-issue
+      name: Attach a run to an issue
+      function: attachRun
+      actionVerb: UPDATE
+      description: |
+        Attach a bench run to a Jira issue as a comment, so the evidence lives with the bug.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: "For example CRAV-142"
+        runId:
+          title: Run id
+          type: string
+          required: true
+          description: "The id returned by list-bench-runs or record-bench-run"
+
+  rovo:agent:
+    - key: bench-analyst
+      name: Bench analyst
+      description: Answers questions about hardware bench history and regressions.
+      prompt: |
+        You are the bench analyst for a hardware team. You answer questions about
+        bench runs: which firmware first failed a test, which serials failed
+        thermal cycling on DVT-2, what changed between two builds. Use the bench
+        tools for facts; never guess a serial, a firmware build or a verdict.
+        When you attach a run to an issue, say which issue key you used.
+
+  function:
+    - key: panel
+      handler: index.panel
+    - key: listRuns
+      handler: index.listRuns
+    - key: recordRun
+      handler: index.recordRun
+    - key: findRegressions
+      handler: index.findRegressions
+    - key: attachRun
+      handler: index.attachRun
+
+resources:
+  - key: main
+    path: src/frontend
+
+app:
+  id: ari:cloud:ecosystem::app/REPLACE_WITH_APP_ID
+  runtime:
+    name: nodejs22.x
+  rovo:
+    name: Bench Log
+    description: Hardware bench history for Jira, readable by agents over MCP.
+    categories:
+      - engineering
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
